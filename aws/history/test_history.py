@@ -4,15 +4,15 @@ import reader,writer
 os.environ.update(TABLE="test",OWNER_SUB="owner")
 def make(body,ts,id):
     return list(writer.parse(dict(Message=writer.DEVICE+"\n"+body,MessageId=id,Timestamp=ts)))
-a=make("2026-12-17T22:36:49Z\n低溫警報\n溫度 16.7 °C\n相對濕度 58.1%","2026-12-17T22:36:49.000Z","1")
-b=make("2026-12-17T22:38:49Z\n低溫恢復正常\n溫度 16.7 °C\n相對濕度 58.1%","2026-12-17T22:38:49Z","2")
-c=make("設備離線\n最後量測（UTC） 2026-12-18T16:03:07Z\n距離量測 238 秒\n說明","2026-12-18T16:07:05Z","3")
-d=make("設備恢復上線\n最新量測（UTC） 2026-12-18T17:15:44Z","2026-12-18T17:16:05Z","4")
-assert c[0]["detail"]=="距離量測 238 秒" and d[0]["sample"].endswith("44Z")
-assert a[0]['detail']=="溫度 16.7 °C · 相對濕度 58.1%"
-m=make("2026-12-17T22:36:49Z\n低溫警報、高濕度持續提醒","2026-12-17T22:36:49Z","1")
+a=make("2026-12-17T22:36:49Z\nLow temperature alert\nTemperature 16.7 °C\nRelative humidity 58.1%","2026-12-17T22:36:49.000Z","1")
+b=make("2026-12-17T22:38:49Z\nLow temperature recovered\nTemperature 16.7 °C\nRelative humidity 58.1%","2026-12-17T22:38:49Z","2")
+c=make("Device offline\nLast reading (UTC) 2026-12-18T16:03:07Z\nSample age 238 s\ndescription","2026-12-18T16:07:05Z","3")
+d=make("Device back online\nLatest reading (UTC) 2026-12-18T17:15:44Z","2026-12-18T17:16:05Z","4")
+assert c[0]["detail"]=="Sample age 238 s" and d[0]["sample"].endswith("44Z")
+assert a[0]['detail']=="Temperature 16.7 °C · Relative humidity 58.1%"
+m=make("2026-12-17T22:36:49Z\nLow temperature alert, High humidity reminder","2026-12-17T22:36:49Z","1")
 assert m[0]['eventKey']==a[0]['eventKey'] and m[1]['action']=='repeat' and m[0]['eventKey']!=m[1]['eventKey']
-assert not make("測試\n測試","2026-12-17T22:36:49Z","5")
+assert not make("test\ntest","2026-12-17T22:36:49Z","5")
 db=MagicMock()
 db.Table.return_value.query.side_effect=[{"Items":a+b,"LastEvaluatedKey":{"test":1}},{"Items":c+d}]
 now=d[0]['at']+100

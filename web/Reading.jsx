@@ -18,7 +18,7 @@ function useData(path,token,cycle,id){
     read(path,token,abort.signal,id).then(data=>{
       if(live)set({data,path,end:Date.now()});
     }).catch(e=>{
-      if(live)set({path,error:e.name==="AbortError"?"連線逾時":e instanceof TypeError?"連線失敗，請檢查網路與 CORS":e.message});
+      if(live)set({path,error:e.name==="AbortError"?"Connection timed out":e instanceof TypeError?"Connection failed. Check the network and CORS":e.message});
     }).finally(()=>clearTimeout(timer));
     return ()=>{live=false;abort.abort();clearTimeout(timer)};
   },[path,token,cycle,id]);
@@ -47,7 +47,7 @@ function Icon({type}){
   }[type]}/></svg>
 }
 import {hour,localDay,shift,availability,summary} from "./metrics.js";
-const pages={overview:"監測總覽",devices:"設備管理",network:"網路品質",trends:"歷史趨勢",events:"事件紀錄",settings:"警報設定",account:"我的帳戶"};
+const pages={overview:"Overview",devices:"Devices",network:"Network",trends:"Trends",events:"Events",settings:"Alert settings",account:"Account"};
 const zone=Intl.DateTimeFormat().resolvedOptions().timeZone;
 function route(){
   const key=location.hash.slice(1);
@@ -63,32 +63,32 @@ function Overview({device,name,owner,token,cycle,update,now}){
   const hist=useData("/history?hours=7",token,cycle,device);
   const events=useData("/alarm-history",token,cycle,device);
   const row=current.data,stamp=Date.parse(row?.timestamp),age=now-stamp;
-  const status=!row?"未知":age < -60000?"時間異常":age>180000?"離線":"在線";
+  const status=!row?"Unknown":age < -60000?"Clock error":age>180000?"Offline":"Online";
   const waiting=[current,hist,events].some(s=>s.pending);
   const rows=events.data;
   const count=a=>rows?.filter(e=>e.action===a).length??"—";
   return <>
-    <div className="flex title"><h1>{name}環境監測 <small className={status==="在線"?"live":""}>● {status}</small></h1>
-    <div className="controls"><Alarm device={device} owner={owner} token={token} cycle={cycle}/><button className="reload" disabled={waiting} onClick={()=>update(x=>x+1)}><Icon type="refresh"/>{waiting?"更新中":"立即更新"}</button></div></div>
-      {current.error && <p role="alert">最新讀數 · {current.error}</p>}
+    <div className="flex title"><h1>{name} environment <small className={status==="Online"?"live":""}>● {status}</small></h1>
+    <div className="controls"><Alarm device={device} owner={owner} token={token} cycle={cycle}/><button className="reload" disabled={waiting} onClick={()=>update(x=>x+1)}><Icon type="refresh"/>{waiting?"Refreshing":"Refresh"}</button></div></div>
+      {current.error && <p role="alert">Latest reading · {current.error}</p>}
       <div className="tiles">
-        {[["temperature","溫度","°C"],["humidity","相對濕度","%"],["wifi","Wi-Fi 品質",""]].map(([key,name,unit])=>
+        {[["temperature","Temperature","°C"],["humidity","Relative humidity","%"],["wifi","Wi-Fi quality",""]].map(([key,name,unit])=>
         <article className={key} key={key}><Art wifi={key==="wifi"}/><div className="label"><Icon type={key}/>{name}</div>
         <b>{key==="wifi"?row?.wifiQuality??"—":row?.[key]?.toFixed(1)??"—"}<em>{unit}</em></b></article>)}
       </div>
-      <div className="flex caption"><span>{row?"最後量測　"+new Date(stamp).toLocaleDateString("zh-TW")+" "+time(stamp):"等待量測資料"}</span><span>每 60 秒更新</span></div>
+      <div className="flex caption"><span>{row?"Last reading "+new Date(stamp).toLocaleDateString("en-US")+" "+time(stamp):"Waiting for readings"}</span><span>Every 60 seconds</span></div>
     <section className="brief">
-      <div className="flex"><h2>監測摘要</h2><a href="#events">全部事件 →</a></div>
+      <div className="flex"><h2>Summary</h2><a href="#events">All events →</a></div>
       <div className="numbers">
-        <div>近 6 小時在線率（估算）<strong>{availability(hist.data,hist.end)}</strong></div>
-        <div>近 24 小時新警報<strong>{count("open")}</strong></div>
-        <div>近 24 小時恢復通知<strong>{count("close")}</strong></div>
+        <div>Estimated uptime · 6h<strong>{availability(hist.data,hist.end)}</strong></div>
+        <div>New alerts · 24h<strong>{count("open")}</strong></div>
+        <div>Recoveries · 24h<strong>{count("close")}</strong></div>
       </div>
-      {events.error&&<p role="alert">事件讀取失敗 · {events.error}</p>}
-      {rows?.length===0&&<p>近 24 小時沒有通知</p>}
-      {rows?.slice(0,3).map(e=><div className="flex recent" key={e.at+e.label}><b>{e.label}</b><span>{new Date(e.at).toLocaleString("zh-TW",{hour12:false})}</span></div>)}
+      {events.error&&<p role="alert">Could not load events · {events.error}</p>}
+      {rows?.length===0&&<p>No notifications in the last 24 hours</p>}
+      {rows?.slice(0,3).map(e=><div className="flex recent" key={e.at+e.label}><b>{e.label}</b><span>{new Date(e.at).toLocaleString("en-US",{hour12:false})}</span></div>)}
     </section>
-    <div className="flex heading"><h2>近 6 小時趨勢</h2><a href="#trends">查看歷史 →</a></div>
+    <div className="flex heading"><h2>Last 6 hours</h2><a href="#trends">View trends →</a></div>
     <Plots hours={6} hist={{...hist,data:hist.data?.filter(p=>p.t>=hist.end-6*hour)}}/>
   </>
 }
@@ -102,9 +102,9 @@ function Trends({device,token,cycle,now}){
   const view=date?{...hist,path:date,end,data:hist.data?.filter(r=>r.t>=start&&r.t<end)}:hist;
   return <>
     <section className="flex toolbar"><div className="ranges">{[1,6,12,24].map(h=><button key={h} aria-pressed={!date&&h===hours} onClick={()=>{pick("");choose(h)}}>{h}H</button>)}</div>
-      <label>最近七天的單日量測 <input type="date" min={min} max={today} value={date} onChange={e=>pick(e.target.value)}/></label>
+      <label>Daily readings for the last seven days <input type="date" min={min} max={today} value={date} onChange={e=>pick(e.target.value)}/></label>
     </section>
-    <div className="flex heading"><h2>{date||"過去 "+hours+" 小時"}</h2><span>{view.data?.length??"—"} 筆量測</span></div>
+    <div className="flex heading"><h2>{date||"Last "+hours+" hours"}</h2><span>{view.data?.length??"—"} readings</span></div>
     <Plots hist={view} hours={date?(end-start)/hour:hours}/>
   </>
 }
@@ -114,10 +114,10 @@ export default function Reading({token,logout,busy,preview=false,profile={}}){
   const name=list.find(d=>d.id===device).name;
   function save(id,value){
     const label=value.trim();
-    if(!label||list.some(d=>d.id!==id&&d.name===label)){W("請輸入不重複的設備名稱");return false}
+    if(!label||list.some(d=>d.id!==id&&d.name===label)){W("Enter a unique device name");return false}
     const next=list.some(d=>d.id===id)?list.map(d=>d.id===id?{id,name:label}:d):[...list,{id,name:label}];
     try{localStorage.setItem(storeKey(owner),JSON.stringify(next));L(next);W("");return true}
-    catch{W("無法儲存，請允許瀏覽器使用本機儲存空間");return false}
+    catch{W("Allow local storage to save changes");return false}
   }
   const [page,setPage]=useState(route),[cycle,update]=useState(0),[now,tick]=useState(Date.now());
   useEffect(()=>{
@@ -130,12 +130,12 @@ export default function Reading({token,logout,busy,preview=false,profile={}}){
   return <div className="shell">
     <aside>
       <div className="brand"><svg width="34" height="32" viewBox="0 0 34 32" fill="none" stroke="#98edc7" strokeWidth="3">{[7,14,21].map(y=><path key={y} d={'M2 '+y+'q7 -6 15 0t15 0'}/>)}</svg>Room Sense</div>
-      <nav aria-label="主選單">{Object.entries(pages).map(([key,title])=><a key={key} href={"#"+key} aria-current={page===key?"page":undefined}><Icon type={key}/>{title}</a>)}</nav>
-      <button disabled={busy} onClick={logout}>{preview?"重新載入":"登出 ↗"}</button>
+      <nav aria-label="Main menu">{Object.entries(pages).map(([key,title])=><a key={key} href={"#"+key} aria-current={page===key?"page":undefined}><Icon type={key}/>{title}</a>)}</nav>
+      <button disabled={busy} onClick={logout}>{preview?"Reload":"Sign out ↗"}</button>
     </aside>
     <main className="wrap" key={device}>
-      <div className="chooser"><span className="eyebrow">{device}</span><select aria-label="切換設備" value={device} onChange={e=>setDevice(e.target.value)}>{list.map(d=><option key={d.id} value={d.id}>{d.name} · {demo(d.id)?"模擬":"實機 "+d.id.slice(-2)}</option>)}</select></div>
-      {demo(device)&&<div className="demo">模擬模式 · 範例事件與量測獨立產生，設定只存本機，不寄信。</div>}
+      <div className="chooser"><span className="eyebrow">{device}</span><select aria-label="Switch device" value={device} onChange={e=>setDevice(e.target.value)}>{list.map(d=><option key={d.id} value={d.id}>{d.name} · {demo(d.id)?"Demo":"Live "+d.id.slice(-2)}</option>)}</select></div>
+      {demo(device)&&<div className="demo">Demo mode · Events and readings are simulated separately. Settings stay in this browser. No email is sent.</div>}
       {warning&&<p role="alert">{warning}</p>}
       {page!=="overview"&&<h1 className="title">{pages[page]}</h1>}
       {page==="overview"&&<Overview {...{device,name,owner,token,cycle,update,now}}/>}
@@ -144,10 +144,10 @@ export default function Reading({token,logout,busy,preview=false,profile={}}){
       {page==="devices"&&<Devices {...{list,token,cycle,useData,now,save}} preview={preview} current={device} select={id=>{setDevice(id);location.hash="overview"}}/>}
       {page==="events"&&<History device={device} token={token}/>}
       {page==="settings"&&<Alarm device={device} owner={owner} inline token={token} cycle={0}/>}
-      {page==="account"&&<section className="account"><h2>登入資訊</h2>
-        {[["帳號",profile.email||profile["cognito:username"]||profile.sub||"—"],["登入方式",preview?"展示模式":"Amazon Cognito"],["監測設備",device],["顯示時區",zone]].map(([k,v])=><div className="flex recent" key={k}>{k}<b>{v}</b></div>)}
-        <button className="reload" onClick={logout} disabled={busy}>登出 ↗</button></section>}
-      <footer>{zone}　/　超過 3 分鐘未收到新讀數視為離線</footer>
+      {page==="account"&&<section className="account"><h2>Sign-in details</h2>
+        {[["Account",profile.email||profile["cognito:username"]||profile.sub||"—"],["Sign-in method",preview?"Demo":"Amazon Cognito"],["Device",device],["Time zone",zone]].map(([k,v])=><div className="flex recent" key={k}>{k}<b>{v}</b></div>)}
+        <button className="reload" onClick={logout} disabled={busy}>Sign out ↗</button></section>}
+      <footer>{zone} / Offline after 3 minutes without a reading</footer>
     </main>
   </div>
 }

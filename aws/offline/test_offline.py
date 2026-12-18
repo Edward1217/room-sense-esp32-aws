@@ -30,18 +30,18 @@ def run(age,live=True,delay=0):
     stamp=dt.datetime.fromtimestamp(now+delay-age,dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
     table.query.return_value={'Items':[] if age==-1 else [{'timestamp':stamp}]}
     return check(db,sns,now+delay,live)
-assert run(181,False)['notice']=='設備離線' and not state and not sns.publish.called
+assert run(181,False)['notice']=='Device offline' and not state and not sns.publish.called
 assert run(180)['phase']=='ONLINE'
-assert run(181)['notice']=='設備離線'
+assert run(181)['notice']=='Device offline'
 assert run(600)['notice']==None and sns.publish.call_count==1
-assert run(10)['notice']=='設備恢復上線'
+assert run(10)['notice']=='Device back online'
 assert run(60)['notice']==None and sns.publish.call_count==2
 cfg['alarmEnabled']=False
 assert run(300)['phase']=='MUTED'
 cfg.update(alarmEnabled=True,emailEnabled=False)
 assert run(301)['phase']=='MUTED' and sns.publish.call_count==2
 cfg.update(emailEnabled=True,recoveryEnabled=False)
-assert run(302)['notice']=='設備離線'
+assert run(302)['notice']=='Device offline'
 assert run(4)['notice']==None and sns.publish.call_count==3
 try:run(-1);assert False
 except RuntimeError:pass
@@ -52,5 +52,5 @@ assert state['phase']=='ONLINE'
 assert run(405,True,5)['skipped']=='busy_or_changed'
 sns.publish.side_effect=None
 assert run(460,True,60)['messageId']=='test'
-assert '設備離線' in sns.publish.call_args.kwargs['Subject']
+assert 'Device offline' in sns.publish.call_args.kwargs['Subject']
 print('PASS yaml, preview, boundary, alert, dedup, recovery, mute, no sample, publish failure, lease and retry')

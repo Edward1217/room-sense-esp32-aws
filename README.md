@@ -4,9 +4,9 @@
 
 When an ESP32 stops reporting, a missing temperature reading alone cannot tell you whether the sensor, network or cloud path failed. Room Sense puts telemetry gaps, signal strength, reconnect counters and alert history on the same timeline so you can investigate.
 
-[11 hands-on labs in Traditional Chinese](docs/index.md) · [AWS setup and cleanup](docs/deployment.md) · [Dashboard](docs/overview.png) · [Event log](docs/events.png)
+[11 hands-on labs](docs/index.md) · [AWS setup and cleanup](docs/deployment.md) · [Dashboard](docs/overview.png) · [Event log](docs/events.png)
 
-![Simulated Wi-Fi signal with a shaded telemetry gap in the Traditional Chinese dashboard](docs/network.png)
+![Simulated Wi-Fi signal with a shaded telemetry gap in the dashboard](docs/network.png)
 
 *Simulated data. The shaded interval begins after the 180-second reporting allowance.*
 
@@ -20,7 +20,7 @@ npm ci
 npm run dev
 ```
 
-Open [the local dashboard](http://localhost:5173/). Select 客廳 (SIM-02), then 網路品質 (Network) and 1H. Hover over the last point before the gap. Switch to 事件紀錄 (Events) and query yesterday through today to include events across midnight. Compare the readings with 車庫 (SIM-03). Simulated events are predefined. Editing demo settings does not send email.
+Open [the local dashboard](http://localhost:5173/). Select Living room (SIM-02), then Network and 1H. Hover over the last point before the gap. Switch to Events and query yesterday through today to include events across midnight. Compare the readings with Garage (SIM-03). Simulated events are predefined. Editing demo settings does not send email.
 
 ## How the live system works
 

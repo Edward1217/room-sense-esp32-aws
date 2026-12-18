@@ -36,9 +36,9 @@ def check(db, sns, now, live):
     phase = ("OFFLINE" if offline else "ONLINE") if enabled else "MUTED"
     notice = None
     if phase=="OFFLINE" and previous!="OFFLINE":
-        notice = "設備離線"
+        notice = "Device offline"
     if phase=="ONLINE" and previous=="OFFLINE" and cfg["recoveryEnabled"]:
-        notice = "設備恢復上線"
+        notice = "Device back online"
     result = dict(mode="live" if live else "preview", latest=stamp,
                   ageSeconds=age, status="OFFLINE" if offline else "ONLINE",
                   phase=phase, previous=previous, notice=notice)
@@ -59,9 +59,9 @@ def check(db, sns, now, live):
     if notice:
         result["messageId"] = sns.publish(TopicArn=os.environ["TOPIC"],
             Subject="[ESP32] "+notice,
-            Message=f"{DEVICE}\n{notice}\n最後量測（UTC） {stamp}\n距離量測 {age} 秒\n"
-                    "離線表示超過 180 秒未見新量測。請檢查電源、網路和資料上傳。"
-                    if offline else f"{DEVICE}\n{notice}\n最新量測（UTC） {stamp}")["MessageId"]
+            Message=f"{DEVICE}\n{notice}\nLast reading (UTC) {stamp}\nSample age {age} s\n"
+                    "No new reading for over 180 seconds. Check power, network connectivity and telemetry uploads."
+                    if offline else f"{DEVICE}\n{notice}\nLatest reading (UTC) {stamp}")["MessageId"]
     table.update_item(Key=KEY,
         UpdateExpression="SET #p=:phase, revision=:rev, changedAtEpoch=:now, "
                          "sampleAtChange=:stamp REMOVE leaseOwner, leaseUntil",

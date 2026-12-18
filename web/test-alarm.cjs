@@ -22,23 +22,23 @@ global.fetch=async (url,opts)=>{
 }
 async function test(){
  render();effect();await tick()
- assert.ok(get('已開啟'));get('警報設定').props.onClick();await tick()
+ assert.ok(get('On'));get('Alert settings').props.onClick();await tick()
  for(let value of ['14','', '99','29.55']){
-  get('高溫門檻').props.onChange({target:{value}})
-  assert.ok(get('儲存設定').props.disabled)
+  get('High temperature threshold').props.onChange({target:{value}})
+  assert.ok(get('Save settings').props.disabled)
  }
- get('高溫門檻').props.onChange({target:{value:'29.5'}})
+ get('High temperature threshold').props.onChange({target:{value:'29.5'}})
  const save=()=>{render();return nodes.find(n=>n.type==='form').props.onSubmit({preventDefault(){}})}
  await save();assert.deepEqual(puts[0],{highTemp:29.5,version:0});assert.ok(!ref.open)
- get('警報設定').props.onClick();await tick();get('警報總開關').props.onClick()
+ get('Alert settings').props.onClick();await tick();get('Enable alerts').props.onClick()
  status=409;await save();assert.deepEqual(puts[1],{alarmEnabled:false,version:1})
  for(let code of [409,401,403]){
   render();assert.ok(nodes.find(n=>n.props?.role==='alert').children[0].startsWith(String(code)))
   status=code===409?401:code===401?403:200
-  get('重新載入').props.onClick();await tick()
+  get('Reload').props.onClick();await tick()
  }
- assert.equal(get('高溫門檻').props.value,29.5)
- get('取消').props.onClick();assert.equal(puts.length,2)
+ assert.equal(get('High temperature threshold').props.value,29.5)
+ get('Cancel').props.onClick();assert.equal(puts.length,2)
  console.log('PASS read / validation / versioned PUT / conflict / 401 / 403 / reload / cancel')
 }
 test().catch(e=>{console.error(e);process.exitCode=1})

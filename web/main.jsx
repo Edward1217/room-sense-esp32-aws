@@ -39,7 +39,7 @@ function App() {
       await auth.removeUser();
       location.replace(logout.href);
     } catch {
-      setError("連線失敗，請確認 Cognito 設定和網路。");
+      setError("Connection failed. Check Cognito settings and network.");
       setBusy(false);
     }
   }
@@ -51,11 +51,11 @@ function App() {
     <svg viewBox="0 0 360 112" aria-hidden="true">
       {[0,1,2,3,4,5,6].map(i=><path key={i} fill="none" stroke="#139384" strokeOpacity={1-i*.12} strokeWidth="2" d={'M0 '+(24+i*8)+' Q55 0 120 '+(38+i*7)+' T240 '+(32+i*6)+' T360 '+(25+i*8)}/>)}
     </svg>
-    <h1>環境監測</h1>
+    <h1> environment</h1>
     <section aria-live="polite">{problem ? <p role="alert">{problem}</p> :
-      <p>使用受邀的 Email 帳號登入。</p>}</section>
-    <button disabled={waiting} onClick={handleClick}>{waiting ? "處理中…" : problem ? "重新開始" : signedIn ? "登出" : "使用 Cognito 登入 →"}</button>
-    <footer>私人環境監測</footer>
+      <p>Sign in with your invited email address.</p>}</section>
+    <button disabled={waiting} onClick={handleClick}>{waiting ? "Working…" : problem ? "Start over" : signedIn ? "Sign out" : "Sign in with Cognito →"}</button>
+    <footer>Private environmental monitoring</footer>
   </main>;
 }
 appRoot.render(
@@ -65,9 +65,9 @@ appRoot.render(
 );
 }
 if(!live){
- appRoot.render(<Reading preview profile={{sub:"demo",email:"本機展示"}} logout={()=>location.reload()}/>);
+ appRoot.render(<Reading preview profile={{sub:"demo",email:"Local demo"}} logout={()=>location.reload()}/>);
 }else if(![env.VITE_API_URL,env.VITE_AUTHORITY].every(v=>v?.startsWith("https://"))||!env.VITE_CLIENT_ID){
- appRoot.render(<p>請檢查 .env.local 的 API、Cognito 和 Client ID 設定。</p>);
+ appRoot.render(<p>Check the API URL in .env.local,, Cognito and Client ID settings.</p>);
 }else{
  setApi(env.VITE_API_URL);boot();
 }

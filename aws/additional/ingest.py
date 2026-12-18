@@ -10,10 +10,10 @@ DEVICE=os.environ["DEVICE"]
 STATE = "STATE#" + DEVICE
 TOPIC = os.environ["TOPIC"]
 RULES = {
-    "highTemp": ("temperature", 1, "高溫"),
-    "lowTemp": ("temperature", -1, "低溫"),
-    "highHumidity": ("humidity", 1, "高濕度"),
-    "lowHumidity": ("humidity", -1, "低濕度"),
+    "highTemp": ("temperature", 1, "High temperature"),
+    "lowTemp": ("temperature", -1, "Low temperature"),
+    "highHumidity": ("humidity", 1, "High humidity"),
+    "lowHumidity": ("humidity", -1, "Low humidity"),
 }
 
 
@@ -41,12 +41,12 @@ def evaluate(cfg, sample, previous, now):
         last = previous.get(key)
         if direction * (values[field] - limit) > 0:
             if last is None or now - int(last) >= interval:
-                notices.append(label + ("警報" if last is None else "持續提醒"))
+                notices.append(label + (" alert" if last is None else " reminder"))
                 active[key] = now
             else:
                 active[key] = int(last)
         elif field not in abnormal and last is not None and cfg["recoveryEnabled"] is True:
-            notices.append(label + "恢復正常")
+            notices.append(label + " recovered")
     return active, notices
 
 
@@ -109,10 +109,10 @@ def handler(event, context):
                                    ":old": int(state.get("lastSampleMs", -1))})
     try:
         if notices:
-            message = (f"{DEVICE}\n{event['timestamp']}\n" + "、".join(notices)
-                       + f"\n溫度 {event['temperature']} °C\n相對濕度 {event['humidity']}%")
+            message = (f"{DEVICE}\n{event['timestamp']}\n" + ", ".join(notices)
+                       + f"\nTemperature {event['temperature']} °C\nRelative humidity {event['humidity']}%")
             boto3.client("sns", region_name="us-east-2").publish(
-                TopicArn=TOPIC, Subject="[ESP32] " + "、".join(notices), Message=message)
+                TopicArn=TOPIC, Subject=("[ESP32] " + ", ".join(notices))[:99], Message=message)
         table.update_item(Key=key,
             UpdateExpression="SET #a=:active, lastSampleMs=:ts REMOVE leaseToken, leaseUntil",
             ConditionExpression="leaseToken=:token",

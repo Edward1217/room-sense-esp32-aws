@@ -17,13 +17,13 @@ export default function Chart({field,hist,stats,hours}){
   });
   const point=target===null?null:data.reduce((a,p)=>Math.abs(x(p.t)-target)<Math.abs(x(a.t)-target)?p:a,data[0]);
   return <section className={field}>
-    <h3>{temp?"溫度":"相對濕度"} · {unit}</h3>
-    {!data.length?<div className="empty">{hist.pending?"讀取中…":hist.error?"無法讀取歷史資料":"這段時間沒有量測"}</div>:
+    <h3>{temp?"Temperature":"Relative humidity"} · {unit}</h3>
+    {!data.length?<div className="empty">{hist.pending?"Loading…":hist.error?"Could not load historical data":"No readings in this period"}</div>:
     <div className="plot" onPointerLeave={()=>set(null)} onPointerMove={e=>{
       const r=e.currentTarget.getBoundingClientRect();set(100*(e.clientX-r.left)/r.width);
     }} onPointerDown={e=>{const r=e.currentTarget.getBoundingClientRect();set(100*(e.clientX-r.left)/r.width)}}>
       {[0,1,2,3,4].map(i=><div className="grid" style={{bottom:i*25+'%'}} key={i}><span>{(bottom+i*step).toFixed(1)}</span></div>)}
-      <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-label={temp?"溫度折線圖":"濕度折線圖"}>
+      <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-label={temp?"Temperature trend":"Humidity trend"}>
         <defs><linearGradient id={field} x2="0" y2="1" gradientUnits="userSpaceOnUse" gradientTransform="scale(100)"><stop stopColor="currentColor" stopOpacity=".25"/><stop offset="1" stopColor="currentColor" stopOpacity=".02"/></linearGradient></defs>
         {segments.map((seg,i)=>{
           const path="M"+seg.map(p=>x(p.t)+","+y(p[field])).join(" L");
@@ -33,8 +33,8 @@ export default function Chart({field,hist,stats,hours}){
       </svg>
       {segments.filter(s=>s.length===1).map(([p],i)=><i key={i} style={{left:x(p.t)+"%",top:y(p[field])+"%"}}/>)}
       {[0,1,2,3,4].map(i=><span className="xtick" key={i} style={{left:i*25+"%"}}>{clock(end-duration*(1-i/4))}</span>)}
-      {point&&Math.abs(x(point.t)-target)<Math.max(1,120000/duration*100)&&<><i style={{left:x(point.t)+"%",top:y(point[field])+"%"}}/><output style={{left:Math.min(76,Math.max(24,x(point.t)))+"%"}}>{clock(point.t)}　{point[field].toFixed(1)} {unit}</output></>}
+      {point&&Math.abs(x(point.t)-target)<Math.max(1,120000/duration*100)&&<><i style={{left:x(point.t)+"%",top:y(point[field])+"%"}}/><output style={{left:Math.min(76,Math.max(24,x(point.t)))+"%"}}>{clock(point.t)} {point[field].toFixed(1)} {unit}</output></>}
     </div>}
-    <div className="stats">{[["min","最低"],["avg","平均"],["max","最高"]].map(([k,title])=><div key={k}>{title}<b>{summary?.[k]?.toFixed(k==="avg"?2:1)??"—"}</b></div>)}</div>
+    <div className="stats">{[["min","Minimum"],["avg","Average"],["max","Maximum"]].map(([k,title])=><div key={k}>{title}<b>{summary?.[k]?.toFixed(k==="avg"?2:1)??"—"}</b></div>)}</div>
   </section>
 }

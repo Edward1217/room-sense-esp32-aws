@@ -40,9 +40,9 @@ assert not sns.messages
 assert tables["EnvironmentReadings"].data[device]["rssi"]==-55
 cfg=tables["AlarmSettings"].data[device]
 cfg["alarmEnabled"]=True
-assert ingest.handler(sample(now),None)["notices"]==["高溫警報"]
+assert ingest.handler(sample(now),None)["notices"]==["High temperature alert"]
 assert ingest.handler(sample(now),None)["status"]=="duplicate_or_older"
-assert offline.check(db,sns,now+181,True)["notice"]=="設備離線"
+assert offline.check(db,sns,now+181,True)["notice"]=="Device offline"
 assert offline.check(db,sns,now+241,True)["notice"]==None
 assert len(sns.messages)==2
 for text in sns.messages:

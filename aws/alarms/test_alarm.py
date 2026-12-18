@@ -25,7 +25,7 @@ event['temperature']=32
 assert run()['status']=='disabled'
 sdk.client().publish.assert_not_called()
 cfg['alarmEnabled']=True
-assert run()['notices']==['高溫警報']
+assert run()['notices']==['High temperature alert']
 sdk.client().publish.assert_called_once()
 state['lastSampleMs']=int(datetime.datetime.fromisoformat(event['timestamp']).timestamp()*1000)
 assert run()['status']=='duplicate_or_older'

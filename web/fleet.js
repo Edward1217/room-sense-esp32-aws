@@ -2,12 +2,12 @@ export const primary="ESP32-Environment-01";
 export const demo=id=>id==="SIM-02"||id==="SIM-03";
 export const physical=id=>/^ESP32-Environment-0[1-9]$/.test(id);
 export function prefix(id){
- if(!physical(id))throw Error("無效的實體設備");
+ if(!physical(id))throw Error("Invalid device");
  return id===primary?"":"/devices/"+id.slice(-2);
 }
 export function storeKey(owner){return "room26:"+encodeURIComponent(owner)}
 export function registry(owner,preview=false){
- const base=[{id:primary,name:"臥室"},{id:"SIM-02",name:"客廳"},{id:"SIM-03",name:"車庫"}];
+ const base=[{id:primary,name:"Bedroom"},{id:"SIM-02",name:"Living room"},{id:"SIM-03",name:"Garage"}];
  if(preview){
   let saved=[];
   try{saved=JSON.parse(localStorage.getItem(storeKey(owner)))||[]}catch{}
@@ -31,7 +31,7 @@ function row(id,t,anchor){
  return {deviceId:id,t,timestamp:new Date(t).toISOString(),temperature:+((id==="SIM-02"?22:13)+1.8*Math.sin(phase)).toFixed(1),humidity:+(54+6*Math.cos(phase)).toFixed(1),wifiQuality,rssi,bootId:"example",wifiReconnects:!garage&&ago<=20?1:0};
 }
 export function simulate(id,path,owner,body,now=Date.now()){
- if(!demo(id))throw Error("無效的模擬設備");
+ if(!demo(id))throw Error("Invalid simulated device");
  const [route,qs]=path.split("?"),q=new URLSearchParams(qs);
  const offline=id==="SIM-03",anchor=Math.floor(Number(sessionStorage.getItem("room26:start:"+id)||now)/minute)*minute;
  if(!sessionStorage.getItem("room26:start:"+id))sessionStorage.setItem("room26:start:"+id,String(anchor));
@@ -48,12 +48,12 @@ export function simulate(id,path,owner,body,now=Date.now()){
   const saved=JSON.parse(localStorage.getItem(key))||{deviceId:id,version:0,settings:{lowTemp:15,highTemp:30,lowHumidity:30,highHumidity:70,alarmEnabled:true,emailEnabled:false,recoveryEnabled:true,highTempEnabled:true,lowTempEnabled:true,highHumidityEnabled:true,lowHumidityEnabled:true,cooldownMinutes:30}};
   if(body){
    const {version,...patch}=body;
-   if(version!==saved.version)throw Error("409 請重新載入");
+   if(version!==saved.version)throw Error("409 Reload");
    saved.settings={...saved.settings,...patch};saved.version++;localStorage.setItem(key,JSON.stringify(saved));
   }
   return saved;
  }
- if(route!=="/alarm-history")throw Error("未知查詢");
+ if(route!=="/alarm-history")throw Error("Unknown query");
  const start=Number(q.get("from")||now-86400000),end=Number(q.get("to")||now);
  if(q.has("metric")){
   let cur=start,total=0;
@@ -63,7 +63,7 @@ export function simulate(id,path,owner,body,now=Date.now()){
   }
   return {percent:total?+(100*total/(end-start)).toFixed(2):null};
  }
- const events=offline?[[9,"設備連線","設備離線","距離量測 180 秒"],[44,"低溫","低溫警報","溫度 13 °C"]]:
- [[20,"設備連線","設備恢復上線","",7],[27,"設備連線","設備離線","距離量測 180 秒"],[40,"高溫","高溫恢復正常","溫度 24 °C",10],[50,"高溫","高溫警報","溫度 31 °C"]];
+ const events=offline?[[9,"Connectivity","Device offline","Sample age 182 s"],[44,"Low temperature","Low temperature alert","Temperature 13 °C"]]:
+ [[20,"Connectivity","Device back online","",7],[27,"Connectivity","Device offline","Sample age 182 s"],[40,"High temperature","High temperature recovered","Temperature 24 °C",10],[50,"High temperature","High temperature alert","Temperature 31 °C"]];
  return {items:events.map(([ago,kind,label,detail,dur])=>({at:anchor-ago*minute,kind,label,detail,sample:"",action:dur?"close":"open",durationSeconds:dur&&anchor-(ago+dur)*minute>=start?dur*60:null})).filter(e=>e.at>=start&&e.at<end)};
 }
