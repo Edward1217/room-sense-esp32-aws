@@ -1,0 +1,76 @@
+*{box-sizing:border-box}
+body{margin:0;background:#f4f6f3;color:#162f32;font:15px system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.wrap{width:min(1130px,92%);margin:auto}
+.flex,.brand,.label,button{display:flex;align-items:center;gap:10px}
+.flex{justify-content:space-between}
+nav{background:#113839;color:white;padding:15px 0}
+.brand{font:bold 21px Arial;letter-spacing:-.6px}
+button{font:inherit;font-weight:600;color:inherit;background:none;border:none;cursor:pointer;justify-content:center;border-radius:9px;padding:9px 15px}
+button:hover{background:#8ea79826}
+button:disabled{opacity:.65}
+nav button{border:1px solid #ffffff45;font-size:14px}
+.title{margin:34px 0 21px}
+.eyebrow,footer,.caption,.stats,.login p{font-size:13px;color:#566d6b}
+.eyebrow{font:13px monospace;letter-spacing:.04em}
+h1{display:flex;align-items:center;font-size:32px;gap:14px;margin:6px 0 0}
+small{font:600 13px system-ui;background:#ffe6d0;color:#94400e;padding:5px 10px;border-radius:30px}
+.live{color:#09694e;background:#d5f2e4}
+.reload,.login button,.ranges button[aria-pressed=true]{background:#135d53;color:white}
+.reload:hover,.login button:hover{background:#0d453b}
+.tiles,.charts,.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.temperature{--color:#dd6237;--bg:#ffe9da}
+.humidity{--color:#1d7ac3;--bg:#dceefc}
+.wifi{--color:#11886c;--bg:#daf1e8}
+article,section{position:relative;border-radius:18px;padding:24px}
+article{background:var(--bg);overflow:hidden}
+.art{position:absolute;right:-10px;bottom:-8px;width:53%;fill:none;stroke:var(--color);opacity:.33}
+.label{font-weight:600}
+.label svg,h3:before,.plot{color:var(--color)}
+article b{display:block;position:relative;font-size:clamp(38px,4.3vw,56px);line-height:62px;margin-top:14px;letter-spacing:-.04em}
+em{font:500 24px system-ui;margin-left:6px}
+.wifi b{font-size:clamp(25px,3.2vw,43px)}
+.caption{margin:12px 2px}
+.heading{margin:30px 0 14px}
+h2,h3{margin:0;font-size:22px}
+.ranges{background:#e4eae6;display:flex;border-radius:11px;padding:4px;font-size:14px}
+.charts{grid-template-columns:repeat(2,minmax(0,1fr))}
+section,.login{background:white;border:1px solid #dfe6e1;box-shadow:0 3px 6px #0d322804}
+h3{font-size:17px}
+h3:before{content:'●';margin-right:8px}
+.plot,.empty{height:180px;margin:40px 18px 44px 42px;position:relative;touch-action:pan-y}
+.empty{display:grid;place-items:center;color:#61716e}
+.plot svg,.grid{position:absolute;width:100%}
+.plot svg{height:100%}
+.grid{border-top:1px dashed #dce3e1}
+.grid span,.xtick{position:absolute;color:#607573;font-size:12px}
+.grid span{right:calc(100% + 9px);transform:translateY(-55%)}
+.xtick{top:calc(100% + 10px);transform:translateX(-50%)}
+i,output{position:absolute;transform:translate(-50%,-50%);pointer-events:none}
+i{background:currentColor;width:8px;height:8px;border-radius:50%}
+output{top:-22px;background:#123538;padding:6px 10px;color:white;border-radius:7px;font-size:13px;white-space:nowrap}
+.stats{text-align:center;padding-top:15px;border-top:1px solid #e3ece8}
+.stats b{display:block;color:#162f32;font-size:20px;margin-top:3px}
+footer{text-align:center;padding:24px 0;line-height:1.8}
+[role=alert]{color:#973b20}
+.login{width:min(92%,450px);margin:10vh auto;padding:30px;border-radius:22px}
+.login header{display:flex;justify-content:space-between;font:13px monospace}
+.login svg{margin-top:30px}
+.login section{border:none;box-shadow:none;padding:8px 0}
+.login button{width:100%;padding:14px}
+@media(max-width:800px){
+.charts{grid-template-columns:1fr}
+.tiles{grid-template-columns:1fr 1fr;gap:10px}
+.wifi{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between}
+.wifi b{font-size:20px;margin:0;line-height:1.2}
+.wifi .art{display:none}
+article,section{padding:17px}
+article b{font-size:clamp(31px,8vw,44px);line-height:1.2}
+h1{font-size:24px;gap:6px}
+h2{font-size:18px}
+em{font-size:18px}
+.eyebrow,.caption{font-size:11px;letter-spacing:0}
+.title{margin:22px 0 15px;align-items:end}
+.reload,.ranges button{font-size:13px;padding:8px 10px}
+.heading{margin-top:22px}
+}
+@media(max-width:420px){.reload svg{display:none}.caption{flex-wrap:wrap;gap:3px}.ranges button{padding:7px}.label{gap:5px;font-size:14px}.plot{margin-left:32px}.xtick,.grid span{font-size:10px}}

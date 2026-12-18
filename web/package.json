@@ -1,0 +1,1 @@
+{"name":"environment-monitor","private":true,"type":"module","scripts":{"dev":"vite --port 5173 --strictPort","build":"vite build"},"dependencies":{"oidc-client-ts":"^3.5.0","react":"^19.3.1","react-dom":"^19.3.1","react-oidc-context":"^3.3.1","vite":"^7.3.8"}}

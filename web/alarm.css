@@ -1,0 +1,39 @@
+.controls,.alarmOpen{display:flex;align-items:center;gap:10px}
+.alarmOpen{background:white;border:1px solid #cddbd5;color:#14594e;padding:8px 12px}
+.alarmOpen span{background:#eff1ef;color:#546663;font-size:12px;border-radius:15px;padding:3px 8px}
+.alarmOpen .on{background:#d5f2e4;color:#09694e}
+.saved{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);padding:13px 22px;background:#113839;color:white;z-index:5;border-radius:14px;white-space:nowrap}
+body:has(.alarm[open]){overflow:hidden}
+.alarm{padding:0;border:0;border-radius:22px;color:#162f32;width:min(490px,94vw);max-height:92dvh;box-shadow:0 24px 80px #0a302b33}
+.alarm::backdrop{background:#0c2b2b88;backdrop-filter:blur(3px)}
+.alarm form{padding:24px 26px 0}
+.alarm header{margin-bottom:16px}
+.alarm header button{font:25px Arial;padding:6px 10px}
+.alarm h2{margin-top:5px;font-size:24px}
+.alarm fieldset{border:0;margin:0;padding:0;min-width:0}
+.master{background:#e4f4ec;border-radius:14px;padding:13px 16px;color:#115447}
+.master div div{font-size:12px;margin-top:4px}
+.alarm .switch{width:42px;height:24px;flex:none;background:#7e908d;border-radius:24px;display:block;padding:3px}
+.switch:before{content:"";display:block;width:18px;height:18px;background:white;border-radius:50%;transition:transform .15s}
+.alarm .switch[aria-checked=true]{background:#087765}
+.switch[aria-checked=true]:before{transform:translateX(18px)}
+.thresholds{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
+.thresholds>div{padding:12px 15px;border-radius:14px;background:var(--bg)}
+.thresholds b:before{content:"";display:inline-block;background:var(--color);width:8px;height:8px;margin-right:7px;border-radius:50%}
+.thresholds label{display:flex;align-items:center;gap:6px;margin-top:9px;font-weight:600}
+.alarm input,.alarm select{font:600 16px system-ui;color:inherit;border:1px solid #162f322b;border-radius:8px;background:#ffffffed;padding:6px 9px}
+.alarm input{min-width:0;width:100%}
+.alarm :focus-visible{outline:3px solid #147ac4;outline-offset:2px}
+.option{min-height:48px;border-bottom:1px solid #e4ebe6;padding:6px 2px}
+.actions{position:sticky;bottom:0;background:white;padding:16px 0;justify-content:flex-end}
+.alarm p{font-size:14px;margin:12px 0 0}
+@media(max-width:800px){
+.title{align-items:stretch;flex-direction:column;gap:15px}
+.controls{justify-content:space-between;gap:5px}
+.alarmOpen{font-size:13px;padding:7px 9px;gap:6px}
+.alarm form{padding:18px 16px 0}
+.thresholds>div{padding:11px}
+.alarm header button{padding:4px}
+.alarm .eyebrow{font-size:10px}
+}
+@media(max-width:350px){.alarmOpen svg{display:none}.thresholds>div{padding:8px}.thresholds b:before{display:none}}

@@ -1,0 +1,351 @@
+{
+  "AWSTemplateFormatVersion": "2010-09-09",
+  "Description": "Lab 24 - Room Sense SNS notification history in Ohio",
+  "Parameters": {
+    "OwnerSub": {
+      "Type": "String",
+      "AllowedPattern": "[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}"
+    },
+    "ApiId": {
+      "Type": "String"
+    },
+    "AuthorizerId": {
+      "Type": "String"
+    }
+  },
+  "Rules": {
+    "Ohio": {
+      "Assertions": [
+        {
+          "Assert": {
+            "Fn::Equals": [
+              {
+                "Ref": "AWS::Region"
+              },
+              "us-east-2"
+            ]
+          },
+          "AssertDescription": "Select Ohio"
+        }
+      ]
+    }
+  },
+  "Resources": {
+    "History": {
+      "Type": "AWS::DynamoDB::Table",
+      "Properties": {
+        "BillingMode": "PAY_PER_REQUEST",
+        "AttributeDefinitions": [
+          {
+            "AttributeName": "deviceId",
+            "AttributeType": "S"
+          },
+          {
+            "AttributeName": "eventKey",
+            "AttributeType": "S"
+          }
+        ],
+        "KeySchema": [
+          {
+            "AttributeName": "deviceId",
+            "KeyType": "HASH"
+          },
+          {
+            "AttributeName": "eventKey",
+            "KeyType": "RANGE"
+          }
+        ],
+        "TimeToLiveSpecification": {
+          "AttributeName": "expiresAt",
+          "Enabled": true
+        }
+      },
+      "DeletionPolicy": "Retain",
+      "UpdateReplacePolicy": "Retain"
+    },
+    "WriterRole": {
+      "Type": "AWS::IAM::Role",
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com"
+              },
+              "Action": "sts:AssumeRole"
+            }
+          ]
+        },
+        "Policies": [
+          {
+            "PolicyName": "HistoryAccess",
+            "PolicyDocument": {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Effect": "Allow",
+                  "Action": "dynamodb:PutItem",
+                  "Resource": {
+                    "Fn::GetAtt": [
+                      "History",
+                      "Arn"
+                    ]
+                  },
+                  "Condition": {
+                    "ForAllValues:StringEquals": {
+                      "dynamodb:LeadingKeys": [
+                        "ESP32-Environment-01"
+                      ]
+                    }
+                  }
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "logs:CreateLogStream",
+                    "logs:PutLogEvents"
+                  ],
+                  "Resource": {
+                    "Fn::GetAtt": [
+                      "WriterLogs",
+                      "Arn"
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "WriterLogs": {
+      "Type": "AWS::Logs::LogGroup",
+      "Properties": {
+        "LogGroupName": "/aws/lambda/RoomSenseHistoryWriter",
+        "RetentionInDays": 14
+      }
+    },
+    "Writer": {
+      "Type": "AWS::Lambda::Function",
+      "Properties": {
+        "FunctionName": "RoomSenseHistoryWriter",
+        "Runtime": "python3.13",
+        "Role": {
+          "Fn::GetAtt": [
+            "WriterRole",
+            "Arn"
+          ]
+        },
+        "Timeout": 25,
+        "MemorySize": 512,
+        "Handler": "index.handler",
+        "Environment": {
+          "Variables": {
+            "TABLE": {
+              "Ref": "History"
+            },
+            "TOPIC": {
+              "Fn::Sub": "arn:aws:sns:us-east-2:${AWS::AccountId}:EnvironmentAlarmTopic"
+            }
+          }
+        },
+        "Code": {
+          "ZipFile": "import os, re\nfrom datetime import datetime\n\nDEVICE=\"ESP32-Environment-01\"\ndef parse(msg):\n    lines=msg[\"Message\"].splitlines()\n    if len(lines)<3 or lines[0].strip()!=DEVICE:\n        return []\n    ts=datetime.fromisoformat(msg[\"Timestamp\"])\n    if ts.tzinfo is None:\n        raise ValueError(\"Missing SNS timezone\")\n    millis=int(ts.timestamp()*1000)\n    text=lines[1] if lines[1].startswith(\"設備\") else lines[2]\n    stamp=re.search(r'\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d(?:\\.\\d+)?(?:Z|[+-]\\d\\d:\\d\\d)',msg[\"Message\"])\n    detail=\" · \".join(x for x in lines[3:] if re.fullmatch(r'(?:溫度|相對濕度|距離量測) -?[0-9.]+ ?(?:°C|%|秒)',x))\n    for i,label in enumerate(text.split(\"、\")):\n        if label in (\"設備離線\",\"設備恢復上線\"):\n            kind=\"設備連線\"\n            action=\"open\" if label==\"設備離線\" else \"close\"\n        else:\n            m=re.fullmatch(\"(高溫|低溫|高濕度|低濕度)(警報|持續提醒|恢復正常)\",label)\n            if not m:\n                continue\n            kind=m[1]\n            action={\"警報\":\"open\",\"持續提醒\":\"repeat\",\"恢復正常\":\"close\"}[m[2]]\n        yield dict(deviceId=DEVICE,eventKey=f\"{millis:013d}#{msg['MessageId']}#{i}\",\n                   at=millis,kind=kind,action=action,label=label,detail=detail,\n                   sample=stamp[0] if stamp else \"\",expiresAt=millis//1000+90*86400)\n\ndef handler(event,context):\n    import boto3\n    table=boto3.resource(\"dynamodb\").Table(os.environ[\"TABLE\"])\n    count=0\n    for record in event[\"Records\"]:\n        msg=record[\"Sns\"]\n        if msg[\"TopicArn\"]!=os.environ[\"TOPIC\"]:\n            raise ValueError(\"Unexpected topic\")\n        for item in parse(msg):\n            table.put_item(Item=item)\n            count+=1\n    print(\"events\",count)\n    return {\"events\":count}\n"
+        }
+      }
+    },
+    "ReaderRole": {
+      "Type": "AWS::IAM::Role",
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com"
+              },
+              "Action": "sts:AssumeRole"
+            }
+          ]
+        },
+        "Policies": [
+          {
+            "PolicyName": "HistoryAccess",
+            "PolicyDocument": {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Effect": "Allow",
+                  "Action": "dynamodb:Query",
+                  "Resource": {
+                    "Fn::GetAtt": [
+                      "History",
+                      "Arn"
+                    ]
+                  },
+                  "Condition": {
+                    "ForAllValues:StringEquals": {
+                      "dynamodb:LeadingKeys": [
+                        "ESP32-Environment-01"
+                      ]
+                    }
+                  }
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": "dynamodb:Query",
+                  "Resource": {
+                    "Fn::Sub": "arn:aws:dynamodb:us-east-2:${AWS::AccountId}:table/EnvironmentReadings"
+                  },
+                  "Condition": {
+                    "ForAllValues:StringEquals": {
+                      "dynamodb:LeadingKeys": [
+                        "ESP32-Environment-01"
+                      ]
+                    }
+                  }
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "logs:CreateLogStream",
+                    "logs:PutLogEvents"
+                  ],
+                  "Resource": {
+                    "Fn::GetAtt": [
+                      "ReaderLogs",
+                      "Arn"
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "ReaderLogs": {
+      "Type": "AWS::Logs::LogGroup",
+      "Properties": {
+        "LogGroupName": "/aws/lambda/RoomSenseHistoryReader",
+        "RetentionInDays": 14
+      }
+    },
+    "Reader": {
+      "Type": "AWS::Lambda::Function",
+      "Properties": {
+        "FunctionName": "RoomSenseHistoryReader",
+        "Runtime": "python3.13",
+        "Role": {
+          "Fn::GetAtt": [
+            "ReaderRole",
+            "Arn"
+          ]
+        },
+        "Timeout": 25,
+        "MemorySize": 512,
+        "Handler": "index.handler",
+        "Environment": {
+          "Variables": {
+            "TABLE": {
+              "Ref": "History"
+            },
+            "OWNER_SUB": {
+              "Ref": "OwnerSub"
+            }
+          }
+        },
+        "Code": {
+          "ZipFile": "import os,time,json\nfrom datetime import datetime,timezone\n\nDEVICE=\"ESP32-Environment-01\"\nDAY=86400000\ndef iso(ms):\n    return datetime.fromtimestamp(ms/1000,timezone.utc).strftime(\"%Y-%m-%dT%H:%M:%SZ\")\n\ndef rows(table,field,lo,hi,maximum):\n    args=dict(KeyConditionExpression=\"deviceId=:d AND #k BETWEEN :a AND :b\",\n        ExpressionAttributeNames={\"#k\":field},ExpressionAttributeValues={\":d\":DEVICE,\":a\":lo,\":b\":hi},\n        Limit=1000)\n    if field==\"timestamp\":\n        args[\"ProjectionExpression\"]=\"#k\"\n    count=0\n    while True:\n        page=table.query(**args)\n        count+=len(page[\"Items\"])\n        if count>maximum:\n            raise OverflowError()\n        yield from page[\"Items\"]\n        if not page.get(\"LastEvaluatedKey\"):\n            return\n        args[\"ExclusiveStartKey\"]=page[\"LastEvaluatedKey\"]\n\ndef coverage(stamps,start,end):\n    # Union of [sample, sample + 180 s] intersected with the selected range.\n    cursor=start\n    total=0\n    for t in stamps:\n        stop=min(end,t+180000)\n        total+=max(0,stop-max(cursor,t))\n        cursor=max(cursor,stop)\n    return round(total*100/(end-start),2)\n\ndef history(db,start,end):\n    stream=rows(db.Table(os.environ[\"TABLE\"]),\"eventKey\",f\"{start:013d}#\",f\"{end:013d}\",3000)\n    opens={}\n    events=[]\n    for row in stream:\n        e={k:row[k] for k in (\"kind\",\"action\",\"label\",\"detail\",\"sample\")}\n        e[\"at\"]=int(row[\"at\"])\n        key=e[\"kind\"]\n        if e[\"action\"]==\"open\":\n            opens[key]=e[\"at\"]\n        elif e[\"action\"]==\"close\" and key in opens:\n            e[\"durationSeconds\"]=(e[\"at\"]-opens.pop(key))//1000\n        events.append(e)\n    return events[::-1]\n\ndef handle(event,now,db_factory):\n    def reply(status,**data):\n        return {\"statusCode\":status,\"headers\":{\"Content-Type\":\"application/json\",\"Cache-Control\":\"no-store\"},\n                \"body\":json.dumps(data,ensure_ascii=False)}\n    claims=event.get(\"requestContext\",{}).get(\"authorizer\",{}).get(\"jwt\",{}).get(\"claims\",{})\n    if claims.get(\"token_use\")!=\"access\" or not claims.get(\"sub\"):\n        return reply(401)\n    if claims[\"sub\"]!=os.environ[\"OWNER_SUB\"]:\n        return reply(403)\n    if event.get(\"routeKey\")!=\"GET /alarm-history\":\n        return reply(404)\n    q=event.get(\"queryStringParameters\") or {}\n    try:\n        start=int(q.get(\"from\",now-DAY))\n        end=min(now,int(q.get(\"to\",now)))\n        if start<now-90*DAY or not 0<end-start<=7*DAY+3600000:\n            return reply(400)\n        db=db_factory()\n        if q.get(\"metric\")==\"availability\":\n            samples=rows(db.Table(\"EnvironmentReadings\"),\"timestamp\",iso(start-180000),iso(end),13000)\n            times=[int(datetime.fromisoformat(r[\"timestamp\"]).timestamp()*1000) for r in samples]\n            return reply(200,percent=coverage(times,start,end) if times else None,samples=len(times))\n        return reply(200,items=history(db,start,end))\n    except (ValueError,TypeError):\n        return reply(400)\n    except OverflowError:\n        return reply(413)\n\ndef handler(event,context):\n    import boto3\n    return handle(event,int(time.time()*1000),lambda:boto3.resource(\"dynamodb\"))\n"
+        }
+      }
+    },
+    "AllowTopic": {
+      "Type": "AWS::Lambda::Permission",
+      "Properties": {
+        "FunctionName": {
+          "Ref": "Writer"
+        },
+        "Principal": "sns.amazonaws.com",
+        "Action": "lambda:InvokeFunction",
+        "SourceArn": {
+          "Fn::Sub": "arn:aws:sns:us-east-2:${AWS::AccountId}:EnvironmentAlarmTopic"
+        }
+      }
+    },
+    "Subscription": {
+      "Type": "AWS::SNS::Subscription",
+      "Properties": {
+        "TopicArn": {
+          "Fn::Sub": "arn:aws:sns:us-east-2:${AWS::AccountId}:EnvironmentAlarmTopic"
+        },
+        "Protocol": "lambda",
+        "Endpoint": {
+          "Fn::GetAtt": [
+            "Writer",
+            "Arn"
+          ]
+        }
+      },
+      "DependsOn": "AllowTopic"
+    },
+    "AllowApi": {
+      "Type": "AWS::Lambda::Permission",
+      "Properties": {
+        "FunctionName": {
+          "Ref": "Reader"
+        },
+        "Principal": "apigateway.amazonaws.com",
+        "Action": "lambda:InvokeFunction",
+        "SourceArn": {
+          "Fn::Sub": "arn:aws:execute-api:us-east-2:${AWS::AccountId}:${ApiId}/*/GET/alarm-history"
+        }
+      }
+    },
+    "Integration": {
+      "Type": "AWS::ApiGatewayV2::Integration",
+      "Properties": {
+        "ApiId": {
+          "Ref": "ApiId"
+        },
+        "IntegrationType": "AWS_PROXY",
+        "IntegrationUri": {
+          "Fn::GetAtt": [
+            "Reader",
+            "Arn"
+          ]
+        },
+        "IntegrationMethod": "POST",
+        "PayloadFormatVersion": "2.0",
+        "TimeoutInMillis": 29000
+      }
+    },
+    "Route": {
+      "Type": "AWS::ApiGatewayV2::Route",
+      "Properties": {
+        "ApiId": {
+          "Ref": "ApiId"
+        },
+        "RouteKey": "GET /alarm-history",
+        "AuthorizationType": "JWT",
+        "AuthorizerId": {
+          "Ref": "AuthorizerId"
+        },
+        "Target": {
+          "Fn::Sub": "integrations/${Integration}"
+        }
+      },
+      "DependsOn": "AllowApi"
+    }
+  },
+  "Outputs": {
+    "TableName": {
+      "Value": {
+        "Ref": "History"
+      }
+    }
+  }
+}

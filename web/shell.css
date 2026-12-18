@@ -1,0 +1,69 @@
+.shell{padding-left:214px}
+.shell aside{position:fixed;inset:0 auto 0 0;width:214px;display:flex;flex-direction:column;padding:32px 16px 24px;background:#113839;color:white}
+.shell .brand{margin:0 6px 40px}
+.shell nav{display:grid;gap:7px}
+.shell a{color:#116254;text-decoration:none;font-weight:600;font-size:14px}
+.shell main a:hover{text-decoration:underline}
+.shell nav a{display:flex;gap:15px;align-items:center;padding:14px 18px;color:#d0e6df;border-radius:12px;font-size:15px}
+.shell nav a:hover{background:#23504f}
+.shell nav a[aria-current]{color:#103c34;background:#a5ebcf}
+.shell aside button{margin-top:auto;border:1px solid #ffffff40}
+.shell main{padding:40px 0}
+.shell .title{margin:10px 0 24px;flex-wrap:wrap}
+.brief{margin-top:24px}
+.numbers{display:grid;grid-template-columns:1.4fr 1fr 1fr;margin:20px 0 10px;background:#f2f7f4;border-radius:14px;color:#45645b;font-size:14px}
+.numbers div{padding:16px 20px}
+.numbers strong{display:block;color:#125c51;font-size:28px;margin-top:6px}
+.recent{border-top:1px solid #e3ede8;padding:14px 0;font-size:14px}
+.recent span{color:#58706c}
+.account,.alarm.inline{max-width:760px;width:100%}
+.account h2,.inline h2{margin-bottom:20px}
+.account b{overflow-wrap:anywhere;max-width:70%}
+.alarm.inline{max-height:none;border:1px solid #dfe6e1;box-shadow:none}
+.toolbar{flex-wrap:wrap;gap:18px}
+.toolbar input{border:1px solid #cddbd5;border-radius:10px;padding:9px;color:inherit;font:inherit;background:white}
+@media(min-width:901px) and (max-width:1120px){
+.shell .charts{grid-template-columns:1fr}
+.shell article{padding:16px}
+.shell .wifi b{font-size:23px}
+.shell .title{gap:15px}
+}
+@media(max-width:900px){
+.shell{padding:0 0 calc(78px + env(safe-area-inset-bottom))}
+.shell aside{position:static;width:auto;flex-direction:row;justify-content:space-between;align-items:center;padding:12px 4%}
+.shell .brand{margin:0}
+.shell nav{position:fixed;inset:auto 0 0;z-index:10;grid-template-columns:repeat(5,1fr);gap:2px;padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+.shell nav a{flex-direction:column;padding:8px 0;gap:5px;font-size:12px}
+.shell main{padding:22px 0}
+.shell .saved{bottom:92px}
+.inline .actions{bottom:calc(76px + env(safe-area-inset-bottom))}
+}
+@media(max-width:620px){
+.numbers{font-size:12px;grid-template-columns:1fr 1fr}
+.numbers div{padding:10px 12px}
+.numbers div:first-child{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #dce9e4}
+.numbers strong{font-size:21px}
+.recent{font-size:12px}
+.toolbar label{display:grid;gap:7px;width:100%}
+.shell article{padding:14px 10px}
+.shell .title{align-items:stretch}
+.shell .title h1{font-size:22px}
+.shell .alarmOpen{padding:7px}
+}
+.chooser,.join form{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.chooser{justify-content:space-between;padding-bottom:14px;border-bottom:1px solid #d7e2dc;margin-bottom:16px}
+.chooser select,.join select,.join input,.unit input{font:inherit;padding:10px 12px;background:white;color:#134c45;border:1px solid #bfcfc8;border-radius:10px;min-width:0;max-width:100%}
+.chooser select{font-weight:600}
+.demo{background:#fff1cf;color:#79491c;border-radius:12px;padding:12px 16px;margin-bottom:18px}
+.units{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:16px;margin:24px 0}
+.unit.selected{border-color:#108776;box-shadow:0 0 0 1px #108776}
+.unit h2{margin:22px 0 12px;overflow-wrap:anywhere}
+.unit h2 span{color:#106452;background:#dcf4e9;font:600 12px system-ui;padding:4px 9px;border-radius:6px;vertical-align:middle}
+.unit .meter{font-size:24px;font-weight:600;letter-spacing:-.03em}
+.unit p,.join p{font-size:13px;color:#506961;line-height:1.65}
+.unit form{margin:22px 0 14px}
+.unit input{flex:1}
+.unit .reload{width:100%}
+.unit button:disabled,.join button:disabled{opacity:.5}
+@media(max-width:900px){.shell nav{grid-template-columns:repeat(6,minmax(0,1fr))}.shell nav a{font-size:clamp(10px,2.8vw,12px)}}
+@media(max-width:500px){.chooser{gap:8px}.chooser select{max-width:100%;font-size:13px}.join form>*{width:100%}.shell .title h1{overflow-wrap:anywhere;flex-wrap:wrap}}

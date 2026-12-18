@@ -1,0 +1,16 @@
+{
+  "deviceId": "ESP32-Environment-01",
+  "alarmEnabled": false,
+  "emailEnabled": true,
+  "recoveryEnabled": true,
+  "highTempEnabled": true,
+  "lowTempEnabled": true,
+  "highHumidityEnabled": true,
+  "lowHumidityEnabled": true,
+  "highTemp": 30,
+  "lowTemp": 15,
+  "highHumidity": 70,
+  "lowHumidity": 30,
+  "cooldownMinutes": 30,
+  "settingsVersion": 0
+}

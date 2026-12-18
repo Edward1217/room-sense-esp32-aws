@@ -1,0 +1,10 @@
+.pio/
+.vscode/*
+!.vscode/extensions.json
+include/Secrets.h
+include/Certificates.h
+*.key
+*.pem
+*.crt
+*.bin
+*.elf

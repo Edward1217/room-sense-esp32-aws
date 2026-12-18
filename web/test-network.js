@@ -1,0 +1,14 @@
+import assert from "node:assert/strict";
+import {analyze,numeric} from "./network.js";
+const sample=(s,c=0,b="A")=>({t:s*1000,wifiReconnects:c,bootId:b,rssi:-61});
+const a=rows=>analyze(rows,0,600000);
+assert.equal(a([]).coverage,null);
+assert.equal(a([sample(0),sample(180),sample(360),sample(540)]).coverage,100);
+const x=a([sample(-60),sample(240,1),sample(300,3),sample(360,0,"B")]);
+assert.equal(x.reconnects,3);assert.equal(x.coverage,70);
+assert.deepEqual(x.gaps.map(g=>[g.from,g.to,g.open]),[[120000,240000,false],[540000,600000,true]]);
+assert.equal(a([sample(0),sample(60,1,"B")]).reconnects,null);
+assert.equal(a([{t:0,wifiQuality:"Reliable"}]).precise.length,0);
+assert.equal(a([{t:0,wifiQuality:"Reliable"}]).usable.length,1);
+assert.equal(numeric({rssi:0}),false);
+console.log("PASS 180s boundary, coverage, partial intervals, restart and legacy readings");
